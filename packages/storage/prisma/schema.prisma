@@ -133,3 +133,21 @@ model ApprovalRequest {
   @@index([taskId])
   @@index([policyKey])
 }
+
+model MvpSkill {
+  id               String   @id
+  name             String
+  description      String
+  enabled          Boolean  @default(true)
+  source           String   @default("user")
+  scope            String   @default("global")
+  status           String   @default("active")
+  adoptionStatus   String   @default("adopted")
+  packId           String?
+  packName         String?
+  toolHintsJson    String?
+  promptHintsJson  String?
+  memoryLayersJson String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}

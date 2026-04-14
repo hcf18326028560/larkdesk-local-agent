@@ -5,6 +5,8 @@ PATTERNS=(
   "/home/hcf/iai/apps/server/src/index.ts"
   "apps/server/src/index.ts"
   "node --import tsx src/index.ts"
+  "next-server"
+  "next dev -p 3001"
   "remote-debugging-port=9222"
   "remote-debugging-port=9223"
   "remote-debugging-port=9224"
@@ -18,7 +20,7 @@ PATTERNS=(
 stop_pattern() {
   local pattern="$1"
   local pids
-  pids="$(pgrep -f "$pattern" || true)"
+  pids="$(pgrep -f -- "$pattern" || true)"
   if [[ -z "$pids" ]]; then
     return
   fi
@@ -31,7 +33,7 @@ stop_pattern() {
 force_stop_pattern() {
   local pattern="$1"
   local pids
-  pids="$(pgrep -f "$pattern" || true)"
+  pids="$(pgrep -f -- "$pattern" || true)"
   if [[ -z "$pids" ]]; then
     return
   fi

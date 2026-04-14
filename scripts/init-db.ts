@@ -141,6 +141,16 @@ async function main(): Promise<void> {
 
   ensureColumn(db, "KnowledgeEntry", "layer", "ALTER TABLE KnowledgeEntry ADD COLUMN layer TEXT NOT NULL DEFAULT 'long_term';");
   ensureColumn(db, "KnowledgeEntry", "importance", "ALTER TABLE KnowledgeEntry ADD COLUMN importance INTEGER NOT NULL DEFAULT 50;");
+  ensureColumn(db, "MvpSkill", "adoptionStatus", "ALTER TABLE MvpSkill ADD COLUMN adoptionStatus TEXT NOT NULL DEFAULT 'adopted';");
+  ensureColumn(db, "MvpSkill", "packId", "ALTER TABLE MvpSkill ADD COLUMN packId TEXT;");
+  ensureColumn(db, "MvpSkill", "packName", "ALTER TABLE MvpSkill ADD COLUMN packName TEXT;");
+  ensureColumn(db, "MvpSkill", "toolHintsJson", "ALTER TABLE MvpSkill ADD COLUMN toolHintsJson TEXT;");
+  ensureColumn(db, "MvpSkill", "promptHintsJson", "ALTER TABLE MvpSkill ADD COLUMN promptHintsJson TEXT;");
+  ensureColumn(db, "MvpSkill", "memoryLayersJson", "ALTER TABLE MvpSkill ADD COLUMN memoryLayersJson TEXT;");
+  ensureColumn(db, "MvpSkill", "healthJson", "ALTER TABLE MvpSkill ADD COLUMN healthJson TEXT;");
+  ensureColumn(db, "MvpSkill", "recentIncidentsJson", "ALTER TABLE MvpSkill ADD COLUMN recentIncidentsJson TEXT;");
+  ensureColumn(db, "MvpSkill", "lastRemediationStatus", "ALTER TABLE MvpSkill ADD COLUMN lastRemediationStatus TEXT;");
+  ensureColumn(db, "MvpSkill", "lastRemediationAt", "ALTER TABLE MvpSkill ADD COLUMN lastRemediationAt DATETIME;");
   db.run("CREATE INDEX IF NOT EXISTS KnowledgeEntry_layer_updatedAt_idx ON KnowledgeEntry(layer, updatedAt);");
 
   const data = db.export();

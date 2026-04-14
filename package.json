@@ -14,6 +14,7 @@
     "dev": "pnpm --filter @office-agent/server dev",
     "stack:up": "bash scripts/start-dev-stack.sh",
     "stack:up:all": "bash scripts/start-all-services.sh",
+    "stack:up:web-feishu": "bash scripts/start-web-feishu.sh",
     "stack:down": "bash scripts/stop-dev-stack.sh",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

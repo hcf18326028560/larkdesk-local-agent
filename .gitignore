@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.next/
+*.tsbuildinfo
 .turbo/
 .profiles/
 .codex
@@ -35,3 +37,7 @@ __pycache__/
 *.p12
 *.crt
 *.cer
+
+# Embedded git repositories and submodules
+.claude/worktrees/
+hermes-agent/

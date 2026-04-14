@@ -58,6 +58,13 @@ export function buildControlConsoleHtml(): string {
       .sub, .muted { color: var(--muted); }
       .sub { margin-top: 6px; line-height: 1.45; }
       .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .task-link { color: var(--accent); text-decoration: none; }
+      .task-link:hover { text-decoration: underline; }
+      .timeline { margin-top: 12px; border-left: 2px solid rgba(13,107,95,0.18); padding-left: 12px; display: grid; gap: 10px; }
+      .timeline-item { position: relative; padding: 0 0 0 4px; }
+      .timeline-item::before { content: ""; position: absolute; left: -19px; top: 7px; width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 4px rgba(13,107,95,0.12); }
+      .timeline-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .timeline-summary { margin-top: 4px; color: var(--muted); line-height: 1.45; }
       .pill {
         display: inline-flex;
         align-items: center;
@@ -215,12 +222,26 @@ export function buildControlConsoleHtml(): string {
         root.innerHTML = items.map((item) => '<div class="card"><div class="row"><div class="title">' + item.name + '</div>' + (item.enabled ? pill("启用", "good") : pill("停用", "bad")) + '</div><div class="sub">' + item.description + '</div><div class="meta">' + pill("技能 " + item.skillIds.length) + (item.toolHints?.length ? pill("工具 " + item.toolHints.join("/")) : "") + (item.memoryLayers?.length ? pill("记忆 " + item.memoryLayers.join("/")) : "") + '</div></div>').join("") || '<div class="card">暂无技能包</div>';
       }
 
+      function renderRemediationTimeline(items) {
+        if (!items.length) return "";
+        return '<div class="timeline">' + items.map((entry) => {
+          const linkedTaskId = entry.taskId || "-";
+          const taskLink = entry.taskId ? '<a class="task-link" href="/tasks/' + entry.taskId + '" target="_blank" rel="noreferrer">' + linkedTaskId + '</a>' : linkedTaskId;
+          return '<div class="timeline-item"><div class="timeline-head">'
+            + pill(entry.status || '-', entry.status === 'verified' ? 'good' : entry.status === 'closed' ? 'bad' : entry.status === 'in_progress' ? 'warn' : '')
+            + pill('taskId ' + taskLink)
+            + pill(entry.createdAt || '-')
+            + '</div><div class="timeline-summary">' + (entry.summary || '-') + '</div></div>';
+        }).join('') + '</div>';
+      }
+
       function renderTasks(items) {
         const root = document.getElementById("tasks");
         root.innerHTML = items.map((item) => {
           const workflow = item.workflow || {};
+          const remediationTimeline = Array.isArray(workflow.remediationTimeline) ? workflow.remediationTimeline : [];
           const actions = !finalStatuses.has(item.status) ? '<div class="actions"><button class="alt" onclick="interveneTask(\\'' + item.taskId + '\\')">人工介入</button><button class="bad" onclick="stopTask(\\'' + item.taskId + '\\')">停止</button></div>' : "";
-          return '<div class="card"><div class="row"><div><div class="title">' + item.taskId + '</div><div class="sub">' + (item.summary || "-") + '</div></div>' + pill(item.status, item.status === "completed" ? "good" : item.status === "failed" ? "bad" : "") + '</div><div class="meta">' + pill("意图 " + (workflow.intent || "-")) + pill("产物 " + (workflow.artifactType || "-")) + pill("技能包 " + ((workflow.selectedSkillPacks || []).length || 0)) + pill("审批 " + (workflow.approvalPlan?.mode || "observe")) + '</div>' + actions + '</div>';
+          return '<div class="card"><div class="row"><div><div class="title">' + item.taskId + '</div><div class="sub">' + (item.summary || "-") + '</div></div>' + pill(item.status, item.status === "completed" ? "good" : item.status === "failed" ? "bad" : "") + '</div><div class="meta">' + pill("意图 " + (workflow.intent || "-")) + pill("产物 " + (workflow.artifactType || "-")) + pill("技能包 " + ((workflow.selectedSkillPacks || []).length || 0)) + pill("审批 " + (workflow.approvalPlan?.mode || "observe")) + (workflow.remediationStatus ? pill("整改 " + workflow.remediationStatus, workflow.remediationStatus === "verified" ? "good" : workflow.remediationStatus === "closed" ? "bad" : workflow.remediationStatus === "in_progress" ? "warn" : "") : '') + '</div>' + renderRemediationTimeline(remediationTimeline) + actions + '</div>';
         }).join("") || '<div class="card">暂无活跃任务</div>';
       }
 

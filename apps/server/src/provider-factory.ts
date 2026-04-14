@@ -10,7 +10,12 @@ import { GrokWebProvider } from "@office-agent/grok-web";
 import { MockProvider } from "@office-agent/mock-provider";
 import { QwenWebProvider } from "@office-agent/qwen-web";
 
-export function createProvider(config: ProviderRuntimeConfig, appConfigDir: string, screenshotDir: string): ProviderAdapter {
+export function createProvider(
+  config: ProviderRuntimeConfig,
+  appConfigDir: string,
+  screenshotDir: string,
+  workspaceRoot?: string,
+): ProviderAdapter {
   switch (config.name) {
     case "mock_provider":
       return new MockProvider(config);
@@ -20,7 +25,7 @@ export function createProvider(config: ProviderRuntimeConfig, appConfigDir: stri
         name: "gemini_api",
         apiKey: process.env.GEMINI_API_KEY ?? "",
         model: process.env.GEMINI_API_MODEL ?? (config.metadata?.model as string) ?? "gemini-2.5-flash-lite",
-        workspaceRoot: process.env.LOCAL_ACCESS_WORKSPACE_ROOT ?? process.cwd(),
+        workspaceRoot: workspaceRoot ?? process.env.LOCAL_ACCESS_WORKSPACE_ROOT ?? process.cwd(),
       });
     case "chatgpt_web":
       return new ChatGPTWebProvider(config, resolve(appConfigDir, config.selectorProfile ?? ""), screenshotDir);

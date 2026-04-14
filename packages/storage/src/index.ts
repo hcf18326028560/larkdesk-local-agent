@@ -10,6 +10,70 @@ import type {
 } from "@office-agent/core";
 import type { TaskStore } from "@office-agent/core";
 import { safeJsonParse } from "@office-agent/core";
+export * from "./mvp-store";
+
+const MVP_SKILL_SCHEMA_PATCHES = [
+  {
+    column: "adoptionStatus",
+    ddl: "TEXT NOT NULL DEFAULT 'adopted'",
+  },
+  {
+    column: "packId",
+    ddl: "TEXT",
+  },
+  {
+    column: "packName",
+    ddl: "TEXT",
+  },
+  {
+    column: "toolHintsJson",
+    ddl: "TEXT",
+  },
+  {
+    column: "promptHintsJson",
+    ddl: "TEXT",
+  },
+  {
+    column: "memoryLayersJson",
+    ddl: "TEXT",
+  },
+] as const;
+
+interface SQLiteTableInfoRow {
+  cid?: number;
+  name?: string;
+  type?: string;
+  notnull?: number;
+  dflt_value?: string | null;
+  pk?: number;
+}
+
+export async function ensureMvpSkillSchemaColumns(prisma: PrismaClient): Promise<{ appliedColumns: string[]; tablePresent: boolean }> {
+  const rows = await prisma.$queryRawUnsafe<SQLiteTableInfoRow[]>("PRAGMA table_info(\"MvpSkill\");");
+  const existingColumns = new Set(rows.map((row) => String(row.name ?? "")).filter(Boolean));
+
+  if (existingColumns.size === 0) {
+    return {
+      appliedColumns: [],
+      tablePresent: false,
+    };
+  }
+
+  const appliedColumns: string[] = [];
+  for (const patch of MVP_SKILL_SCHEMA_PATCHES) {
+    if (existingColumns.has(patch.column)) {
+      continue;
+    }
+
+    await prisma.$executeRawUnsafe(`ALTER TABLE "MvpSkill" ADD COLUMN "${patch.column}" ${patch.ddl};`);
+    appliedColumns.push(patch.column);
+  }
+
+  return {
+    appliedColumns,
+    tablePresent: true,
+  };
+}
 
 function parseTask(record: {
   id: string;
@@ -252,8 +316,8 @@ function scoreKnowledgeEntry(entry: KnowledgeEntryRecord, query: string, tokens:
 export class PrismaTaskStore implements TaskStore {
   constructor(private readonly prisma: PrismaClient) {}
 
-  static createClient(): PrismaClient {
-    return new PrismaClient();
+  static createClient(options?: ConstructorParameters<typeof PrismaClient>[0]): PrismaClient {
+    return new PrismaClient(options);
   }
 
   async createTask(input: {

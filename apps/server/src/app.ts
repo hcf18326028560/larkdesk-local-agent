@@ -6,6 +6,7 @@ import { createServices } from "./bootstrap";
 import { buildControlConsoleHtml } from "./control-console";
 import type { ServerExtension } from "./extensions";
 import { buildMonitorDashboardHtml, MonitorDiagnosticsBridge } from "./monitor-bridge";
+import { registerMvpRoutes } from "./mvp/routes";
 
 const submitTaskSchema = z.object({
   input: z.string().min(1),
@@ -70,6 +71,7 @@ export async function buildApp(
 ): Promise<FastifyInstance> {
   const services = await createServices(cwd, { startScheduler: false, extensions: options?.extensions });
   const { app, env, monitor, orchestrator, store, registry, feishuBot, scheduler, configHotReloader, prisma, taskController } = services;
+  (app as FastifyInstance & { officeAgentServices?: typeof services }).officeAgentServices = services;
   const diagnosticsBridge = new MonitorDiagnosticsBridge(
     app.server,
     monitor,
@@ -439,6 +441,8 @@ export async function buildApp(
         "POST /memory",
         "GET /approvals",
         "GET /approval-policies",
+        "GET /mvp/model-catalog",
+        "GET /mvp/tasks",
         "POST /approval-policies",
         "POST /tasks",
         "POST /tasks/:id/stop",
@@ -453,6 +457,8 @@ export async function buildApp(
     };
   });
 
+  await registerMvpRoutes(app, services);
+
   for (const extension of services.extensions) {
     await extension.registerRoutes?.(app, services);
   }
@@ -465,6 +471,9 @@ function deriveWorkflowView(task: Record<string, any>): Record<string, unknown> 
   const workflow = (sourceMeta.workflow ?? {}) as Record<string, any>;
   const result = (task.result ?? {}) as Record<string, any>;
   const localContext = (result.localContext ?? {}) as Record<string, any>;
+  const remediationTimeline = Array.isArray(result.remediationTimeline)
+    ? result.remediationTimeline.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    : [];
 
   return {
     intent: workflow.intent ?? null,
@@ -482,6 +491,9 @@ function deriveWorkflowView(task: Record<string, any>): Record<string, unknown> 
     localAccessPaths: localContext.referencedPaths ?? [],
     artifacts: Array.isArray(result.artifacts) ? result.artifacts : [],
     artifactSummary: typeof result.artifactSummary === "string" ? result.artifactSummary : null,
+    remediationStatus: typeof result.remediationStatus === "string" ? result.remediationStatus : null,
+    remediationUpdatedAt: typeof result.remediationUpdatedAt === "string" ? result.remediationUpdatedAt : null,
+    remediationTimeline,
   };
 }
 

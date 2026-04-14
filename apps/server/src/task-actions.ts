@@ -98,11 +98,16 @@ export function createTaskActionController(input: {
         status: "implementing",
         error: null,
         completedAt: null,
-        result: {
+        result: appendRemediationEvent({
           ...result,
           authorizationPending: false,
           authorizationApprovedAt: new Date().toISOString(),
-        },
+        }, {
+          taskId,
+          status: "in_progress",
+          summary: "已批准 Codex 继续执行整改。",
+          source: "task_action_approve",
+        }),
       });
       monitor.recordTask(resumedTask, workflow && typeof workflow === "object" ? (workflow as any) : undefined);
       monitor.emit({
@@ -124,7 +129,7 @@ export function createTaskActionController(input: {
           const pendingTask = await store.updateTask(taskId, {
             status: "needs_human_intervention",
             error: authMessage,
-            result: {
+            result: appendRemediationEvent({
               ...latestResult,
               codexExecution: execution,
               authorizationPending: true,
@@ -133,7 +138,12 @@ export function createTaskActionController(input: {
               authorizationResumePrompt: resumePrompt,
               answer: authMessage,
               provider: "codex_runner",
-            },
+            }, {
+              taskId,
+              status: "pending",
+              summary: authMessage,
+              source: "task_action_resume_requires_authorization",
+            }),
           });
           const latestApproval = await store.findPendingApprovalRequestByTask(taskId).catch(() => null);
           if (!latestApproval) {
@@ -200,13 +210,18 @@ export function createTaskActionController(input: {
             decisionNote: "Execution completed after approval.",
           }).catch(() => null);
         }
-        const completed = await store.completeTask(taskId, summary, {
+        const completed = await store.completeTask(taskId, summary, appendRemediationEvent({
           ...latestResult,
           codexExecution: execution,
           authorizationPending: false,
           answer: execution.stdout || summary,
           provider: "codex_runner",
-        });
+        }, {
+          taskId,
+          status: "verified",
+          summary,
+          source: "task_action_resume_completed",
+        }));
         monitor.recordTask(completed, workflow && typeof workflow === "object" ? (workflow as any) : undefined);
         monitor.emit({
           type: "task.completed",
@@ -258,12 +273,17 @@ export function createTaskActionController(input: {
         status: "failed",
         error: note ? `授权已拒绝：${note}` : "授权已拒绝，任务已停止。",
         completedAt: new Date(),
-        result: {
+        result: appendRemediationEvent({
           ...((current.result ?? {}) as Record<string, unknown>),
           authorizationPending: false,
           authorizationRejectedAt: new Date().toISOString(),
           authorizationRejectedNote: note ?? null,
-        },
+        }, {
+          taskId,
+          status: "closed",
+          summary: note ? `授权已拒绝：${note}` : "授权已拒绝，任务已停止。",
+          source: "task_action_reject",
+        }),
       });
 
       const workflow = ((rejected.sourceMeta ?? {}) as Record<string, unknown>).workflow;
@@ -277,6 +297,34 @@ export function createTaskActionController(input: {
       await notifier.notifyTaskFailed(rejected);
       return rejected;
     },
+  };
+}
+
+function appendRemediationEvent(
+  result: Record<string, unknown>,
+  input: {
+    taskId?: string;
+    status: "pending" | "in_progress" | "verified" | "closed";
+    summary: string;
+    source: string;
+  },
+): Record<string, unknown> {
+  const rawTimeline = Array.isArray(result.remediationTimeline) ? result.remediationTimeline : [];
+  const timeline = rawTimeline.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object");
+  return {
+    ...result,
+    remediationTimeline: [
+      ...timeline,
+      {
+        taskId: input.taskId ?? null,
+        status: input.status,
+        summary: input.summary,
+        source: input.source,
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    remediationStatus: input.status,
+    remediationUpdatedAt: new Date().toISOString(),
   };
 }
 

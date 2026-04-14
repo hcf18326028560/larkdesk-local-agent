@@ -809,10 +809,12 @@ export class TaskOrchestrator {
           source: task.source,
         }).catch(() => null);
       }
+      const previousResult = ((task.result ?? {}) as Record<string, unknown>);
       const paused = await this.store.updateTask(task.id, {
         status: "needs_human_intervention",
         error: detail,
-        result: {
+        result: appendRemediationEvent({
+          ...previousResult,
           candidatePlans: bundle.candidatePlans,
           reviewOutputs: [],
           finalPlan: bundle.finalPlan,
@@ -828,7 +830,12 @@ export class TaskOrchestrator {
           authorizationRunner: "codex",
           authorizationSessionId: codexExecution?.sessionId,
           authorizationResumePrompt,
-        },
+        }, {
+          taskId: task.id,
+          status: "pending",
+          summary: detail,
+          source: "direct_cli_authorization",
+        }),
       });
       this.monitor.recordTask(paused, workflow);
       this.monitor.emit({
@@ -3150,6 +3157,34 @@ function inferRequestedRunner(input: string): "codex" | "gemini" | null {
     return "codex";
   }
   return null;
+}
+
+function appendRemediationEvent(
+  result: Record<string, unknown>,
+  input: {
+    taskId?: string;
+    status: "pending" | "in_progress" | "verified" | "closed";
+    summary: string;
+    source: string;
+  },
+): Record<string, unknown> {
+  const rawTimeline = Array.isArray(result.remediationTimeline) ? result.remediationTimeline : [];
+  const timeline = rawTimeline.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object");
+  return {
+    ...result,
+    remediationTimeline: [
+      ...timeline,
+      {
+        taskId: input.taskId ?? null,
+        status: input.status,
+        summary: input.summary,
+        source: input.source,
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    remediationStatus: input.status,
+    remediationUpdatedAt: new Date().toISOString(),
+  };
 }
 
 function isImmutableTerminalTaskStatus(status: TaskStatus): boolean {

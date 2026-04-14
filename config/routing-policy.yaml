@@ -49,17 +49,11 @@ defaults:
 
 simple:
   cheapProviders:
-    - gemini_api
-    - doubao_web
-    - deepseek_web
-    - qwen_web
+    - copilot_gpt5mini
+    - copilot_gpt4o
     - mock_provider
   fallbackProviders:
-    - gemini_api
-    - deepseek_web
-    - doubao_web
-    - qwen_web
-    - grok_web
+    - copilot_gpt4o
     - mock_provider
 
 office:

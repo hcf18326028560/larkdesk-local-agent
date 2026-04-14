@@ -135,6 +135,43 @@ describe("complex coding discussion routing", () => {
     expect(route.draftProvider).toBe("deepseek_web");
   });
 
+  it("pins simple QA routing to copilot lightweight chain before mock", () => {
+    const policy: RoutingPolicy = {
+      ...routingPolicy,
+      simple: {
+        cheapProviders: ["copilot_gpt5mini", "copilot_gpt4o", "mock_provider"],
+        fallbackProviders: ["copilot_gpt4o", "mock_provider"],
+      },
+    };
+    const router = new RouterV2(policy, [
+      createProvider("copilot_gpt5mini", "cheap", ["cheap_chat"], "mock"),
+      createProvider("copilot_gpt4o", "mid", ["cheap_chat"], "mock"),
+      createProvider("mock_provider", "cheap", ["cheap_chat"], "mock"),
+    ]);
+
+    const route = router.route("SIMPLE", {
+      tier: "T2",
+      intent: "qa",
+      budget: "standard",
+      artifactType: "none",
+      qualityLevel: "standard",
+      riskLevel: "low",
+      complexity: "easy",
+      complexityScore: 0.2,
+      audit: {
+        requested: false,
+        required: false,
+        triggers: [],
+        strategy: "structured_gate",
+        maxRevisionRounds: 1,
+      },
+      selectedSkills: [],
+    });
+
+    expect(route.draftProvider).toBe("copilot_gpt5mini");
+    expect(route.fallbackProviders).toEqual(["copilot_gpt4o", "mock_provider"]);
+  });
+
   it("expands reviewers to all advanced coding reviewers", () => {
     const workflow: WorkflowMeta = {
       tier: "T3",

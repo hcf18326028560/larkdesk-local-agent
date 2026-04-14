@@ -55,6 +55,19 @@ export interface AppEnv {
     command: string;
     args: string[];
   };
+  mvp: {
+    providerMode: "auto" | "mock" | "cli";
+    discussionRounds: number;
+    copilot: {
+      command: string;
+      args: string[];
+    };
+    claude: {
+      command: string;
+      args: string[];
+    };
+    executorMode: "report_only" | "workspace_write";
+  };
   localAccess: {
     workspaceRoot: string;
     codex: {
@@ -113,6 +126,13 @@ const envSchema = z.object({
   GEMINI_RUNNER_ENABLED: z.string().default("false"),
   GEMINI_COMMAND: z.string().default("gemini"),
   GEMINI_ARGS: z.string().default(""),
+  MVP_PROVIDER_MODE: z.enum(["auto", "mock", "cli"]).default("cli"),
+  MVP_DISCUSSION_ROUNDS: z.coerce.number().int().min(1).max(3).default(2),
+  MVP_COPILOT_COMMAND: z.string().default("copilot"),
+  MVP_COPILOT_ARGS: z.string().default(""),
+  MVP_CLAUDE_COMMAND: z.string().default("claude"),
+  MVP_CLAUDE_ARGS: z.string().default(""),
+  MVP_EXECUTOR_MODE: z.enum(["report_only", "workspace_write"]).default("workspace_write"),
 });
 
 export function loadEnv(cwd = process.cwd()): AppEnv {
@@ -175,6 +195,19 @@ export function loadEnv(cwd = process.cwd()): AppEnv {
       enabled: parsed.GEMINI_RUNNER_ENABLED === "true",
       command: parsed.GEMINI_COMMAND,
       args: parsed.GEMINI_ARGS.split(/\s+/).filter(Boolean),
+    },
+    mvp: {
+      providerMode: parsed.MVP_PROVIDER_MODE,
+      discussionRounds: parsed.MVP_DISCUSSION_ROUNDS,
+      copilot: {
+        command: parsed.MVP_COPILOT_COMMAND,
+        args: parsed.MVP_COPILOT_ARGS.split(/\s+/).filter(Boolean),
+      },
+      claude: {
+        command: parsed.MVP_CLAUDE_COMMAND,
+        args: parsed.MVP_CLAUDE_ARGS.split(/\s+/).filter(Boolean),
+      },
+      executorMode: parsed.MVP_EXECUTOR_MODE,
     },
     localAccess: {
       workspaceRoot: resolve(projectRoot, parsed.LOCAL_ACCESS_WORKSPACE_ROOT),
