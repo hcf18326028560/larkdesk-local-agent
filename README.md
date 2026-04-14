@@ -11,11 +11,25 @@
 
 ## 项目亮点
 
+### 🌐 Web 控制台（新增）
+- **可视化管理界面**：基于 Next.js 15 + React 19 构建的现代化 Web 控制台（http://localhost:3001）
+- **完整任务生命周期**：任务创建、多阶段进度跟踪、结果查看一站式完成
+- **Skills 工作室**：可视化管理技能库，支持创建、编辑、启用/停用自定义技能
+- **实时状态监控**：Provider 用量、任务进度、系统状态实时轮询展示
+- **三栏布局设计**：左侧任务历史、中间任务创建、右侧系统状态看板
+
+### 🏗 Harness 架构（新增）
+- **结构化多阶段编排**：实现 `分类 → 路由 → 草拟 → 复核 → 审计 → 仲裁 → 执行/交付` 标准流程
+- **20+ 阶段适配器**：Planning、Secretary、Critic、Finalizer、Reviewer、Executor 等角色独立可插拔
+- **安全护栏机制**：复杂/高风险任务不裸跑，必须经过审核、复核或人工审批
+- **灵活模型路由**：按任务类型、风险等级、质量要求动态选择最优 Provider
+- **完整可追溯**：每阶段决策记录、审核原因可回查、执行路径可重现
+- **降级容错**：主模型失败自动切换备用模型，额度不足智能路由
+
+### 💪 核心优势
 - 低成本可落地：默认可用网页 provider + 本地持久化会话，很多场景下几乎不需要额外 API 成本
 - 性能强：把不同模型和执行链拆开调度，复杂任务、编码任务、文档任务都能走更合适的路径
 - 高可控：任务路由、审批策略、工件产物、Provider 开关、提示词和选择器都能自己掌握
-- 复杂任务不裸跑：复杂、高风险或高质量要求的任务会按需进入审核、复核、仲裁和人工审批链路，不是单轮直接执行
-- 多阶段执行更稳：支持 `分类 -> 路由 -> 草拟 -> 复核 -> 审计 -> 仲裁 -> 执行 / 交付` 的结构化流程
 - 知识库与记忆沉淀：支持 `knowledge / memory` 读写与检索，方便沉淀项目上下文、人工经验和长期信息
 - 全链路可追踪：任务状态、步骤、审批记录、Provider 状态、监控事件都能通过接口回查
 - 工件交付完整：文档、PPT、图片提示词包、视频规划、编码 handoff 等产物会结构化落盘，便于复用和交接
@@ -30,13 +44,16 @@
 
 ```text
 .
+├── apps/web                   # Next.js Web 控制台界面（新增）
 ├── apps/server                # Fastify 服务入口、HTTP API、监控控制台
+├── packages/multi-model-mvp   # 多模型 MVP 服务层与阶段适配器（新增）
 ├── packages/core              # 任务模型、编排器、路由、审计、契约类型
 ├── packages/integrations      # 飞书接入
 ├── packages/providers         # 各类网页 / API provider
 ├── packages/executors         # 文档、PPT、图片、视频等工件执行器
 ├── packages/storage           # Prisma + SQLite 持久化
 ├── packages/local-access      # 本地上下文访问层
+├── harness                    # Harness 架构预留目录（新增）
 ├── config                     # provider、route、prompt、selector 配置
 ├── scripts                    # 初始化、登录、验收、辅助脚本
 └── tests                      # 回归与启动测试
@@ -57,6 +74,18 @@ cp .env.example .env
 ```
 
 ### 3. 本地开发启动
+
+#### 启动 Web 控制台（推荐）
+
+```bash
+pnpm stack:up:web-feishu
+```
+
+访问地址：
+- **Web 控制台**: http://localhost:3001
+- **API 服务**: http://localhost:3000
+
+#### 仅启动 API 服务
 
 ```bash
 pnpm dev
@@ -87,6 +116,49 @@ pnpm stack:up:all
 
 ```bash
 STARTUP_BROWSER_UI=visible pnpm stack:up:all
+```
+
+## Web 控制台功能
+
+### 📍 主页 (/)
+- **三栏布局**：左侧任务历史 + 中间任务创建 + 右侧状态看板
+- **实时轮询**：任务列表 3s 刷新，模型目录 10s，Provider 用量 15s
+- **快捷操作**：一键创建任务、打开 Skills 管理、查看系统状态
+
+### 📍 任务详情页 (/tasks/[id])
+- **多阶段导航**：规划 → 讨论 → 执行 → 结果，分标签页展示
+- **时间线可视化**：StageTimeline 组件直观展示各阶段进度
+- **工件文件查看**：ArtifactFilesCard 展示任务产物（文档、代码、图片等）
+- **会话记录**：ChatThreadListCard 完整记录对话历史
+
+### 📍 Skills 管理 (/skills)
+- **技能工作室面板**：创建、编辑、启用/停用自定义技能
+- **技能目录浏览**：区分系统技能和用户技能
+- **技能搜索过滤**：快速定位目标技能
+- **技能配置**：设置作用域（global/task）、工具提示词、记忆层级
+
+### 📍 任务创建
+- **阶段模型配置**：7 个角色独立配置（Planning/Secretary/Critic/Finalizer/Reviewer/Executor/FallbackExecutor）
+- **权限模式选择**：default / read_only / workspace_write / full_access
+- **技能选择**：从技能库动态选择最多 20 个技能
+- **Model Preset**：支持预设模型配置快速切换
+
+### 常用命令（含 Web）
+
+```bash
+pnpm install
+pnpm stack:up:web-feishu     # 启动 Web 控制台 + API 服务
+pnpm dev                     # 仅启动 API 服务
+pnpm stack:up                # 启动飞书长连接 + API 服务
+pnpm stack:up:all            # 启动全部网页 provider
+pnpm stack:down              # 停止全部服务
+pnpm test
+pnpm typecheck
+pnpm provider:login chatgpt_web
+pnpm provider:login claude_web
+pnpm provider:login qwen_web
+pnpm provider:login grok_web
+pnpm playwright:install
 ```
 
 ## 详细飞书配置
